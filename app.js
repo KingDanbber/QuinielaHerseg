@@ -1838,7 +1838,7 @@ async function loadDashboardSummary() {
     const [poolsRes, participantsRes] = await Promise.all([
         supabaseClient
         .from("pools")
-        .select("id, name, mode_code, carryover_amount, status, created_at")
+        .select("id, name, mode_code, carryover_amount, status, created_at, round, competition, season")
         .eq("status", "open")
         .order("created_at", {
             ascending: false
@@ -13515,7 +13515,9 @@ async function saveGoalChampionPick() {
     var pool_id = currentPickPoolId || $("pickPool").value;
     var input = $("goalChampionInput");
 
-    if (!entry_id || !pool_id || !input) return;
+    if (!entry_id || !pool_id || !input) {
+        return showAlert("Falta seleccionar boleto o jornada.", "error");
+    }
     var predicted = parseInt(input.value, 10);
     if (isNaN(predicted) || predicted < 0)
         return showAlert("Ingresa un número de goles válido.", "error");
@@ -13530,10 +13532,11 @@ async function saveGoalChampionPick() {
             onConflict: "entry_id"
         });
 
-    if (error) return showAlert(error.message, "error");
+    if (error) return showAlert("Error al guardar: " + error.message, "error");
     showAlert("Pronóstico de goles guardado ✅ (" + predicted + " goles)", "ok");
     try {
         if (typeof loadPickStatusList === "function") await loadPickStatusList();
+        if (typeof updateNavBadges === "function") await updateNavBadges({ force: true });
     } catch (e) { /* ignore */ }
 }
 
