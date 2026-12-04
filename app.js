@@ -998,7 +998,12 @@ async function showAppTab(tabId) {
         }
 
     } catch (err) {
-        showAlert("Error cargando sección: " + (err?.message || err), "error");
+        // En Inicio no mostrar error genérico (consultas secundarias pueden fallar)
+        if (tabId !== "tab-home") {
+            showAlert("Error cargando sección: " + (err?.message || err), "error");
+        } else {
+            console.warn("Inicio load error:", err?.message || err);
+        }
     }
 
     // No bloquear la navegación por una insignia secundaria.
@@ -1835,6 +1840,15 @@ function initPremiumSelects() {
 
 // Cargar Dashboard
 async function loadDashboardSummary() {
+    try {
+        await _loadDashboardSummaryInner();
+    } catch (err) {
+        console.warn("loadDashboardSummary error:", err && err.message ? err.message : err);
+        // No mostrar alerta genérica en Inicio; el resto de la UI sigue usable
+    }
+}
+
+async function _loadDashboardSummaryInner() {
     const [poolsRes, participantsRes] = await Promise.all([
         supabaseClient
         .from("pools")
@@ -1845,18 +1859,21 @@ async function loadDashboardSummary() {
         }),
         supabaseClient
         .from("participants")
-        .select("*", {
-            count: "exact", head: true
-        })
+        .select("id", { count: "exact", head: true })
         .eq("is_active", true)
     ]);
 
-    if (poolsRes.error) return showAlert(poolsRes.error.message, "error");
-    if (participantsRes.error) return showAlert(participantsRes.error.message, "error");
+    if (poolsRes.error) {
+        console.warn("pools query error:", poolsRes.error.message || poolsRes.error);
+        return;
+    }
+    if (participantsRes.error) {
+        console.warn("participants count error:", participantsRes.error.message || participantsRes.error);
+    }
 
     const activePools = poolsRes.data || [];
     const participantsCount = participantsRes.count || 0;
-    $("dashParticipants").textContent = participantsCount;
+    if ($("dashParticipants")) $("dashParticipants").textContent = participantsCount;
 
     // Helpers UI
     function setEmpty() {
