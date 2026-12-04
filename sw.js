@@ -1,5 +1,5 @@
 // Quiniela Arcángel — Service Worker
-const CACHE_NAME = "qa-admin-v23";
+const CACHE_NAME = "qa-admin-v24";
 const ASSETS = [
   "./index.html",
   "./styles.css",
